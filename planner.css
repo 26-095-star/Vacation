@@ -505,3 +505,23 @@ ul.cls{list-style:none;padding:0;display:grid;gap:12px}
   .bell{padding:0 10px 0 8px;gap:4px;font-size:13px}.bell svg{width:15px;height:15px}.top .bell+.bell{margin-left:5px}.bell::after{inset:-5px -2px}
 }
 @media (max-width:350px){.bell{padding:0 9px}.bell svg{display:none}}
+/* 할 일 불러오기 */
+.titime{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.titime label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
+.titime select{width:100%;height:48px;padding:0 12px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font-size:16px;font-weight:600}
+.tilist{display:grid;gap:8px;max-height:46dvh;overflow:auto;margin:6px 0 14px;overscroll-behavior:contain}
+.tilist h3{margin-top:10px;font-size:15px;font-weight:700}
+.ti{border-radius:15px;background:var(--fill);transition:background .2s}.ti.on{background:color-mix(in srgb,var(--p1) 16%,var(--card))}
+.tib{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:9px 16px;border:0;border-radius:15px;background:none;color:var(--ink);text-align:left;font-weight:600}.tib:disabled{opacity:.45}.tib:active{transform:scale(.98)}
+.tib span{flex:1;min-width:0;overflow-wrap:anywhere}.tib small{display:block;white-space:pre-line;font-size:14px;font-weight:400;line-height:1.4;color:var(--mute)}
+.tib em{flex:none;font-style:normal;font-size:14px;font-weight:600;color:var(--mute)}.tib>i{flex:none;font-style:normal;font-size:14px;font-weight:700;color:var(--mute)}.ti.on .tib>i{color:var(--p1)}
+.tir{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px}.tir button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:0;border-radius:99px;background:var(--card);color:var(--p1);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}.tir i{font-style:normal;font-size:12px;color:var(--mute)}
+/* 할 일을 시간표에 추가: 달력 → 시간 */
+:is(#plcal,#plday,#pltrow,#pllrow,#plalr,#plgo)[hidden]{display:none}
+#plcal .ch{margin:14px 0 6px}#plcal .ch h2{font-size:22px}#plcal .ch button{background:var(--fill);box-shadow:none}
+#plgrid{gap:4px}#plgrid .cd{min-height:52px;padding:5px 3px;border-radius:12px;gap:4px;box-shadow:none}#plgrid .cd:not(.hol,.end){background:var(--fill)}
+#plgrid .dn{font-size:14px;line-height:20px;padding-left:2px}#plgrid .now .dn{padding:0 5px;margin:0;white-space:nowrap}
+#plgrid ul{gap:2px}#plgrid li{font-size:clamp(10px,2.9vw,12px);line-height:1.5;letter-spacing:-.08em;padding:0;border-radius:5px;text-align:center;text-overflow:clip;background:color-mix(in srgb,var(--k) 15%,var(--card))}#plgrid :is(li span,li i,.pl i){display:none}
+#plgrid em{font-size:11px;letter-spacing:-.04em}#plgrid .pl{padding:0 7px}
+#plday{display:flex;align-items:center;gap:12px;margin:12px 0 4px}#plday b{font-size:20px;font-weight:800}
+#plback{display:flex;align-items:center;gap:4px;height:44px;padding:0 16px 0 10px;border:0;border-radius:99px;background:var(--fill);font-size:15px;font-weight:600}#plback svg{width:18px;height:18px}

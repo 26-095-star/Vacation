@@ -98,7 +98,7 @@ try{const t=JSON.parse(localStorage.getItem('vplan.ui')||'{}').theme;if(t==='lig
   <div class="wkrow" id="wchips"></div>
   <div class="dbar"><h2 id="wtitle"></h2><button class="wsave" id="wsave"></button></div>
   <p id="wmsg" aria-live="polite"></p>
-  <div class="wscope"><div id="wscope"></div><div class="acts"><button class="dweek sub" data-bk="add">일괄 추가</button><button class="dweek sub" data-bk="del">일괄 삭제</button></div></div>
+  <div class="wscope"><div id="wscope"></div><div class="acts"><button class="dweek sub" id="tiopen" aria-label="할 일 불러오기">할 일</button><button class="dweek sub" data-bk="add">일괄 추가</button><button class="dweek sub" data-bk="del">일괄 삭제</button></div></div>
   <div class="grid" id="wgrid"></div>
   <div class="gx" id="wgx"></div>
 </section>
@@ -106,13 +106,15 @@ try{const t=JSON.parse(localStorage.getItem('vplan.ui')||'{}').theme;if(t==='lig
 <dialog class="aldlg" id="pldlg" aria-labelledby="pltitle">
   <div class="alh"><h2 id="pltitle">시간표에 추가</h2><button id="plclose" aria-label="닫기">✕</button></div>
   <div class="plname" id="plname"></div>
-  <div class="seg2" role="group" aria-label="반복"><button data-by="d">하루만</button><button data-by="w">매주</button></div>
-  <label class="plf" id="pldrow">날짜<input type="date" id="pldate" min="2026-12-07" max="2027-02-14"></label>
+  <div class="seg2" role="group" aria-label="반복"><button data-by="d">날짜</button><button data-by="w">매주</button></div>
+  <div id="plcal"><div class="ch"><h2 id="plm" aria-live="polite"></h2><button type="button" id="plprev" aria-label="이전 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" id="plnext" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div><div class="cal" id="plgrid"></div></div>
+  <div id="plday"><button type="button" id="plback" aria-label="달력에서 날짜 다시 선택"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>달력</button><b id="pldt"></b></div>
+  <input type="hidden" id="pldate">
   <div class="wkrow" id="plchips"></div>
   <div id="plweeks"></div>
-  <label class="plf">시작<select id="pltime"></select></label>
-  <label class="plf">길이<select id="pllen"><option value="1">30분</option><option value="2">1시간</option><option value="3">1시간 30분</option><option value="4">2시간</option><option value="5">2시간 30분</option><option value="6">3시간</option><option value="7">3시간 30분</option><option value="8">4시간</option></select></label>
-  <div class="alr"><label><input type="checkbox" role="switch" id="plal">알림</label></div>
+  <label class="plf" id="pltrow">시작<select id="pltime"></select></label>
+  <label class="plf" id="pllrow">길이<select id="pllen"><option value="1">30분</option><option value="2">1시간</option><option value="3">1시간 30분</option><option value="4">2시간</option><option value="5">2시간 30분</option><option value="6">3시간</option><option value="7">3시간 30분</option><option value="8">4시간</option></select></label>
+  <div class="alr" id="plalr"><label><input type="checkbox" role="switch" id="plal">알림</label></div>
   <button class="alp" id="plgo"></button>
   <div id="plmsg" aria-live="polite"></div>
   <button class="alp sub" id="plsee" hidden>보러 가기</button>
@@ -127,6 +129,13 @@ try{const t=JSON.parse(localStorage.getItem('vplan.ui')||'{}').theme;if(t==='lig
     <div class="alr"><label><input type="checkbox" role="switch" id="bkal">알림</label></div>
     <button class="alp" id="bkgo"></button>
   </form>
+</dialog>
+
+<dialog class="aldlg" id="tidlg" aria-labelledby="tititle">
+  <div class="alh"><h2 id="tititle">할 일 불러오기</h2><button type="button" data-x aria-label="닫기">✕</button></div>
+  <div class="titime"><label>시작<select id="tia"></select></label><label>길이<select id="tin"><option value="1">30분</option><option value="2" selected>1시간</option><option value="3">1시간 30분</option><option value="4">2시간</option><option value="5">2시간 30분</option><option value="6">3시간</option><option value="7">3시간 30분</option><option value="8">4시간</option></select></label></div>
+  <div class="tilist" id="tilist"></div>
+  <button class="alp" id="tigo">완료</button>
 </dialog>
 
 <dialog class="aldlg" id="bddlg" aria-labelledby="bdtitle">
@@ -291,7 +300,10 @@ const subs=(s,lab)=>`<div class="sbs" data-l="${lab}">${(s||'').split('\n').map(
 const readS=el=>[...el.querySelectorAll('.sb')].map(n=>n.value.trim()).filter(Boolean).join('\n');
 const setS=(el,s)=>{const b=el.querySelector('.sbs');b.outerHTML=subs(s,esc(b.dataset.l))};
 document.addEventListener('pointerdown',e=>{if(e.target.closest('.sp'))e.preventDefault()});
-document.addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b)return;const w=b.closest('.sbs');b.parentNode.insertAdjacentHTML('afterend',subRow('',esc(w.dataset.l)));b.parentNode.nextElementSibling.firstChild.focus()});
+const moreSub=r=>{r.insertAdjacentHTML('afterend',subRow('',esc(r.parentNode.dataset.l)));r.nextElementSibling.firstChild.focus()};
+document.addEventListener('click',e=>{const b=e.target.closest('.sp');if(b)moreSub(b.parentNode)});
+/* 추가하는 칸에서 세부 항목을 적고 Enter를 누르면 추가하지 않고 다음 줄로 가요. 빈 줄에서 누르면 추가돼요 */
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||!e.target.matches(':is(.tdf,#bkadd) .sb')||!e.target.value.trim())return;e.preventDefault();const r=e.target.parentNode,n=r.nextElementSibling;if(n)n.firstChild.focus();else moreSub(r)});
 /* 알림 단추: 켜짐이 기본이고, 끈 칸에는 na:true (화면에서는 .mute) */
 const BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 8h-17C3.5 16 6 15 6 9zM10 20.5h4"/><path class="off" d="M4 3l16 18"/></svg>';
 const bellBtn=(na,lab)=>`<button type="button" class="al" aria-pressed="${!na}" aria-label="${lab} 알림">${BELL}</button>`;
@@ -316,15 +328,19 @@ $('prog').innerHTML=Object.keys(TOT).map(s=>`<div class="pg" style="--k:${kv(s)}
 const MONTHS=[...new Set(DAYS.map(k=>k.slice(0,7)))];
 let cm=sel.slice(0,7); // 지금 보고 있는 달
 function goMonth(n){const i=MONTHS.indexOf(cm)+n;if(i<0||i>=MONTHS.length)return;cm=MONTHS[i];renderCal();const c=$('cal');c.dataset.dir=n>0?1:-1;enter(c)}
-const SHORT=matchMedia('(max-width:760px)').matches?{mc:'수학클',pc:'물리클'}:{};
+const SHRT={mc:'수학클',pc:'물리클'},SHORT=matchMedia('(max-width:760px)').matches?SHRT:{};
 function renderCal(){
- const mi=MONTHS.indexOf(cm),mds=DAYS.filter(k=>k.startsWith(cm)),lead=(parse(mds[0]).getDay()+6)%7;
+ const mi=MONTHS.indexOf(cm);
  $('ctitle').innerHTML=`${+cm.slice(5)}월 <small>${cm.slice(0,4)}</small>`;$('mprev').disabled=mi===0;$('mnext').disabled=mi===MONTHS.length-1;$('mnow').hidden=!DAYS.includes(TODAY)||TODAY.startsWith(cm);
- const head=['월','화','수','목','금','토','일'].map(w=>`<div class="wh ${w==='일'?'sun':''}">${w}</div>`).join('');
- $('cal').innerHTML=head+'<i></i>'.repeat(lead)+mds.map((k,i)=>{const d=parse(k),v=S[k]||{},evs=(v.e||[]).filter(x=>SH[x.s]);
-  const sl=(days[did(k)]||{}).slots||{},n=Object.values(sl).filter(o=>o.t).length;
-  return `<button class="cd ${d.getDay()===0?'sun':''} ${v.hol?'hol':''} ${v.end?'end':''} ${k===TODAY?'now':''} ${k<TODAY?'past':''}" style="--r:${Math.floor((i+lead)/7)}" data-k="${k}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일 시간표 열기"><span class="dn">${d.getDate()}</span>${v.note?`<em>${esc(v.note)}</em>`:''}<ul>${evs.map(x=>`<li style="--k:${kv(x.s)}">${SHORT[x.s]||SH[x.s]}<i>${x.n?' '+x.n+'회':''}</i> <span>${x.a}</span></li>`).join('')}</ul>${n?`<span class="pl"><i>계획 </i>${n}</span>`:''}</button>`}).join('');
+ $('cal').innerHTML=calHTML(cm,SHORT,'시간표 열기');
  renderPlans();
+}
+/* 한 달 달력. 전체 일정과 할 일의 "시간표에 추가"에서 같이 써요 */
+function calHTML(cm,SHORT,act){const mds=DAYS.filter(k=>k.startsWith(cm)),lead=(parse(mds[0]).getDay()+6)%7;
+ const head=['월','화','수','목','금','토','일'].map(w=>`<div class="wh ${w==='일'?'sun':''}">${w}</div>`).join('');
+ return head+'<i></i>'.repeat(lead)+mds.map((k,i)=>{const d=parse(k),v=S[k]||{},evs=(v.e||[]).filter(x=>SH[x.s]);
+  const sl=(days[did(k)]||{}).slots||{},n=Object.values(sl).filter(o=>o.t).length;
+  return `<button class="cd ${d.getDay()===0?'sun':''} ${v.hol?'hol':''} ${v.end?'end':''} ${k===TODAY?'now':''} ${k<TODAY?'past':''}" style="--r:${Math.floor((i+lead)/7)}" data-k="${k}" aria-label="${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일 ${act}"><span class="dn">${d.getDate()}</span>${v.note?`<em>${esc(v.note)}</em>`:''}<ul>${evs.map(x=>`<li style="--k:${kv(x.s)}">${SHORT[x.s]||SH[x.s]}<i>${x.n?' '+x.n+'회':''}</i> <span>${x.a}</span></li>`).join('')}</ul>${n?`<span class="pl"><i>계획 </i>${n}</span>`:''}</button>`}).join('');
 }
 let pf='up',plAll=false;
 function renderPlans(){
@@ -380,7 +396,7 @@ let dir=0,lastV='',lastC=0;
 function route(){
  if(location.hash==='#apk'){history.replaceState(null,'','#home');setTimeout(()=>{if($('aldlg').open)return;$('bell').click();$('howand').open=true;$('howand').scrollIntoView({block:'nearest'});$('almsg').textContent='‘플래너 알람’ 앱을 먼저 설치해 주세요.'},0)}
  const v=viewOf(),h=location.hash.slice(1);
- for(const i of ['aldlg','pldlg','badlg','bddlg','thdlg','sydlg'])if($(i).open)$(i).close();$('snack').hidden=true;
+ for(const i of ['aldlg','pldlg','tidlg','badlg','bddlg','thdlg','sydlg'])if($(i).open)$(i).close();$('snack').hidden=true;
  if(window.hoopCloseSheet)window.hoopCloseSheet(); // 열린 창이 남아 스크롤이 막히지 않게
  document.querySelectorAll('link[data-pl]').forEach(x=>x.media=v==='hoop'?'not all':'all');
  $('hcss').media=v==='hoop'?'all':'not all';
@@ -539,7 +555,7 @@ function editItem(b,x){const w=document.createElement('div');w.className='ted2';
  const [a,,bl]=w.children;bl.addEventListener('pointerdown',e=>e.preventDefault()); // 글자 칸의 커서를 그대로 둬요
  bl.addEventListener('click',()=>setBell(bl,bl.getAttribute('aria-pressed')==='false'));let ok=true,end=false;b.replaceWith(w);a.focus();
  const fin=()=>{if(end)return;end=true;a.className='';const t=a.value.trim()||x.t,s=readS(w),na=bl.getAttribute('aria-pressed')==='false';if(ok&&(t!==x.t||s!==(x.s||'')||na!==!!x.na))setTodo(todo.map(y=>y.id===x.id?{...y,t,s,na,p:t===x.t?y.p:''}:y));else renderTodo()};
- w.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Enter'){if(e.target.matches('button'))return;e.preventDefault();const f=[...w.querySelectorAll('input')],y=f[f.indexOf(e.target)+1];if(y)y.focus();else fin()}if(e.key==='Escape'){ok=false;fin()}});
+ w.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Enter'){if(e.target.matches('button'))return;e.preventDefault();const f=[...w.querySelectorAll('input')],y=f[f.indexOf(e.target)+1];if(y)y.focus();else if(e.target.matches('.sb')&&e.target.value.trim())moreSub(e.target.parentNode);else fin()}if(e.key==='Escape'){ok=false;fin()}});
  w.addEventListener('focusout',()=>setTimeout(()=>{if(!w.contains(document.activeElement))fin()},0))}
 $('tdcards').addEventListener('submit',e=>{e.preventDefault();const i=e.target.querySelector('input'),t=i.value.trim(),s=readS(e.target);if(!t||mode==='wait')return;i.value='';setS(e.target,'');const bl=e.target.querySelector('.al'),na=bl.getAttribute('aria-pressed')==='false';setBell(bl,ui.aln);
  setTodo([...todo,{id:nid(),t,s,...(na?{na}:{}),d:false,k:'',g:e.target.closest('.tdc').dataset.g}]);i.focus()});
@@ -557,7 +573,7 @@ $('tdcards').addEventListener('click',e=>{const b=e.target.closest('button');if(
  else editItem(b,x)});
 
 /* 할 일을 시간표에 넣기: 특정 날짜(by 'd') 또는 요일마다(by 'w'). 넣은 곳은 항목의 p에 "d20261217-0900"처럼 적어 둬요 */
-let pl={id:'',by:'d',w:1,set:null};
+let pl={id:'',by:'d',w:1,set:null,m:'',day:false}; // m: 보고 있는 달, day: 날짜를 눌러 시간을 고르는 중
 function placeOf(x){const m=/^(d\d{8}|w[0-6])-(\d{4})$/.exec(x.p||'');if(!m)return null;const [,h,q]=m,t=qt(q);
  if(h[0]==='w')return split2((week[h[1]]||{})[q])[0]===x.t?{h,s:`매주 ${WD[h[1]]} ${t}`}:null;
  const k=`${h.slice(1,5)}-${h.slice(5,7)}-${h.slice(7)}`,o=((days[h]||{}).slots||{})[q];return o&&o.t===x.t?{h,s:`${md(k)} ${t}`}:null} // 시간표에서 지웠으면 표시도 사라져요
@@ -566,26 +582,37 @@ function slotUse(i){const q=slotOf(i);
  if(pl.by==='w'){const ks=wdays(pl.w);if(ks.length&&ks.every(k=>covered(k,i)))return '수업';return split2((draft[pl.w]||week[pl.w]||{})[q])[0].trim()}
  const k=$('pldate').value;return covered(k,i)?'수업':((((days[did(k)]||{}).slots||{})[q]||{}).t||'').trim()}
 function drawPl(keep){const w=pl.by==='w',ok=w?!pl.set||pl.set.size:DAYS.includes($('pldate').value),s=$('pltime'),old=s.value;
- $('pldlg').querySelectorAll('[data-by]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.by===pl.by));
- $('pldrow').hidden=w;$('plchips').hidden=!w;$('plweeks').hidden=!w;$('plweeks').innerHTML=w?weekPick(pl.w,pl.set):'';
+ $('pldlg').querySelectorAll('[data-by]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.by===pl.by));$('plchips').hidden=$('plweeks').hidden=!w;
+ $('plcal').hidden=w||pl.day;$('plday').hidden=w||!pl.day;$('pltrow').hidden=$('pllrow').hidden=$('plalr').hidden=$('plgo').hidden=!w&&!pl.day;if(!w&&!pl.day){drawPlCal();return}
+ $('plweeks').innerHTML=w?weekPick(pl.w,pl.set):'';
  $('plchips').innerHTML=[1,2,3,4,5,6,0].map(n=>`<button type="button" data-w="${n}" ${n===pl.w?'aria-current="true"':''} aria-label="${WD[n]}요일"><b>${WD[n]}</b></button>`).join('');
  s.innerHTML=ok?Array.from({length:endN()},(_,i)=>{const u=slotUse(i);return `<option value="${i}" ${u?'disabled':''}>${hmd(START+i*30)}${u?` · ${esc(u.length>12?u.slice(0,12)+'…':u)}`:''}</option>`}).join(''):'';
  const free=[...s.options].filter(o=>!o.disabled),n=new Date(),from=!w&&$('pldate').value===TODAY?(n.getHours()*60+n.getMinutes()-START)/30:4; // 오늘이면 지금부터, 아니면 09:00부터
- const pick=keep&&free.find(o=>o.value===old)||free.find(o=>+o.value>=from)||free[0];s.value=pick?pick.value:'';
+ if(!w)free.splice(0,free.length,...free.filter(o=>plFit(+o.value)));
+ const pick=keep&&free.find(o=>o.value===old)||free.find(o=>+o.value>=from)||free[0];s.value=pick?pick.value:'';if(!w){const d=parse($('pldate').value);$('pldt').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 (${WD[d.getDay()]})`}
  $('plgo').disabled=!pick;$('plgo').textContent=w&&pl.set?`${pl.set.size}일에 추가`:'추가'}
-function openPl(x){pl={...pl,id:x.id,set:null};$('plname').textContent=x.s?`${x.t} · ${x.s.replace(/\n/g,', ')}`:x.t;$('plmsg').textContent='';$('plsee').hidden=true;if(!DAYS.includes($('pldate').value)||$('pldate').value<TODAY)$('pldate').value=DAYS.includes(TODAY)?TODAY:DAYS[0];$('pllen').value='2';$('plal').checked=!x.na;drawPl();$('pldlg').showModal()}
+const plFit=i=>Array.from({length:+$('pllen').value},(_,j)=>i+j).every(j=>j<endN()&&!slotUse(j));
+function drawPlCal(){const i=MONTHS.indexOf(pl.m);$('plm').innerHTML=`${+pl.m.slice(5)}월 <small>${pl.m.slice(0,4)}</small>`;$('plprev').disabled=i===0;$('plnext').disabled=i===MONTHS.length-1;$('plgrid').innerHTML=calHTML(pl.m,SHRT,'선택')}
+function plMonth(n){const m=MONTHS[MONTHS.indexOf(pl.m)+n];if(m){pl.m=m;drawPlCal()}}
+$('plgrid').addEventListener('click',e=>{const c=e.target.closest('.cd');if(!c)return;$('pldate').value=c.dataset.k;pl.day=true;$('plmsg').textContent='';$('plsee').hidden=true;drawPl();$('plback').focus({preventScroll:true})});
+$('plback').addEventListener('click',()=>{pl.day=false;$('plmsg').textContent='';$('plsee').hidden=true;drawPl();$('plgrid').querySelector(`[data-k="${$('pldate').value}"]`)?.focus({preventScroll:true})});
+$('plprev').addEventListener('click',()=>plMonth(-1));$('plnext').addEventListener('click',()=>plMonth(1));
+$('pllen').addEventListener('change',()=>{if(pl.by==='d'){$('plmsg').textContent='';drawPl(true)}});
+function openPl(x){pl={...pl,id:x.id,set:null,by:'d',day:false,m:DAYS.includes(TODAY)?TODAY.slice(0,7):MONTHS[0]};$('plname').textContent=x.s?`${x.t} · ${x.s.replace(/\n/g,', ')}`:x.t;$('plmsg').textContent='';$('plsee').hidden=true;if(!DAYS.includes($('pldate').value)||$('pldate').value<TODAY)$('pldate').value=DAYS.includes(TODAY)?TODAY:DAYS[0];$('pllen').value='2';$('plal').checked=!x.na;drawPl();$('pldlg').showModal()}
 function doPlace(){const x=todo.find(y=>y.id===pl.id);if(!x||mode==='wait'||$('pltime').value==='')return;
  const i=+$('pltime').value,n=+$('pllen').value,na=!$('plal').checked,is=Array.from({length:n},(_,j)=>i+j),bad=is.find(j=>j>=endN()||slotUse(j)),msg=$('plmsg');
  if(bad!==undefined){msg.textContent=bad>=endN()?`시간표 끝(${hmd(ui.end*60)})을 넘어가요. 길이를 줄여 주세요.`:`${hmd(START+bad*30)}에 "${slotUse(bad)}"이(가) 있어요. 시간이나 길이를 바꿔 주세요.`;return}
- let h,res;const put=k=>{const id=did(k),sl={...((days[id]||{}).slots||{})};let m=0;for(const j of is)if(!covered(k,j))sl[slotOf(j)]={t:x.t,...(x.s&&!m++?{s:x.s}:{}),...(na?{na}:{}),d:false}; /* 세부 항목은 첫 칸에만 */days[id]={...(days[id]||{memo:''}),slots:sl};saveDay(id);return id};
+ let h,res;const put=k=>{const id=did(k),sl={...((days[id]||{}).slots||{})};for(const j of is)if(!covered(k,j))sl[slotOf(j)]={t:x.t,...(x.s?{s:x.s}:{}),...(na?{na}:{}),d:false};days[id]={...(days[id]||{memo:''}),slots:sl};saveDay(id);return id};
  if(pl.by==='w'&&pl.set){const ks=[...pl.set],hs=ks.map(put),f=ks.findIndex(k=>!covered(k,i));h=hs[Math.max(0,f)];res=`선택한 ${ks.length}일의 ${hmd(START+i*30)}에 추가했어요.`}
- else if(pl.by==='w'){h='w'+pl.w;const add=Object.fromEntries(is.map((j,m)=>[slotOf(j),join2(x.t,m?'':x.s,na)]));if(draft[pl.w])draft[pl.w]={...draft[pl.w],...add};res=applyWeek(pl.w,trimW({...(week[pl.w]||{}),...add}),null,Object.keys(add))}
- else{const k=$('pldate').value;h=put(k);res=`${md(k)} ${hmd(START+i*30)}에 추가했어요.`}
+ else if(pl.by==='w'){h='w'+pl.w;const add=Object.fromEntries(is.map(j=>[slotOf(j),join2(x.t,x.s,na)]));if(draft[pl.w])draft[pl.w]={...draft[pl.w],...add};res=applyWeek(pl.w,trimW({...(week[pl.w]||{}),...add}),null,Object.keys(add))}
+ else{const k=$('pldate').value,id=did(k),old=(days[id]||{}).slots||{},oq=is.map(slotOf);h=put(k);res=`${md(k)} ${hmd(START+i*30)}에 추가했어요.`;
+  /* 날짜에 추가하면 창을 닫고 되돌리기를 보여 줘요 */
+  setTodo(todo.map(y=>y.id===x.id?{...y,na,p:`${h}-${slotOf(i)}`}:y));msg.textContent=res;$('pldlg').close();
+  snack(res,()=>{const sl={...((days[id]||{}).slots||{})};for(const q of oq)if(old[q])sl[q]=old[q];else delete sl[q];days[id]={...(days[id]||{memo:''}),slots:sl};saveDay(id);setTodo(todo.map(y=>y.id===x.id?{...y,na:x.na,p:x.p||''}:y))});return}
  setTodo(todo.map(y=>y.id===x.id?{...y,na,p:`${h}-${slotOf(i)}`}:y));drawPl();msg.textContent=res;$('plsee').hidden=false;$('plsee').onclick=()=>{$('pldlg').close();location.hash=h}}
 $('plgo').addEventListener('click',doPlace);
-$('pldate').addEventListener('change',()=>{$('plmsg').textContent=DAYS.includes($('pldate').value)?'':'2026년 12월 7일부터 2027년 2월 14일 사이로 골라 주세요.';$('plsee').hidden=true;drawPl()});
 $('pldlg').addEventListener('click',e=>{if(e.target===$('pldlg')||e.target.closest('#plclose')){$('pldlg').close();return}
- const ns=pickWeek(e,pl.w,pl.set);if(ns!==undefined)pl.set=ns;else{const b=e.target.closest('[data-by],[data-w]');if(!b)return;if(b.dataset.by)pl.by=b.dataset.by;else{pl.w=+b.dataset.w;pl.set=null}}$('plmsg').textContent='';$('plsee').hidden=true;drawPl()});
+ const ns=pickWeek(e,pl.w,pl.set);if(ns!==undefined)pl.set=ns;else{const b=e.target.closest('[data-by],[data-w]');if(!b)return;if(b.dataset.by){pl.by=b.dataset.by;pl.day=false}else{pl.w=+b.dataset.w;pl.set=null}}$('plmsg').textContent='';$('plsee').hidden=true;drawPl()});
 
 /* 일괄 추가·일괄 삭제: 날짜 화면에서는 그날 칸을, 요일 계획표에서는 적던 요일 계획을 바꿔요 */
 const bkT=()=>$('weekv').hidden?{get:()=>(days[did(sel)]||{}).slots||{},cov:i=>covered(sel,i),put(m){days[dayDoc()].slots=m;saveDay(did(sel));renderDay()},tip:''}
@@ -609,11 +636,34 @@ document.querySelectorAll('[data-bk]').forEach(b=>b.addEventListener('click',()=
 $('bka').addEventListener('change',()=>{const a=+$('bka').value,b=+$('bkb').value;drawAdd(a,b>a?b:a+2)});$('bkb').addEventListener('change',drawGo);$('bkt').addEventListener('input',drawGo);
 $('bkall').addEventListener('click',()=>drawAdd(0,endN()));
 $('bkadd').addEventListener('submit',e=>{e.preventDefault();const t=$('bkt').value.trim(),s=readS($('bkadd')),na=!$('bkal').checked,qs=bkFree();if(!t||!qs.length)return;
- const m={...bkT().get()};qs.forEach((q,j)=>{m[q]={t,...(s&&!j?{s}:{}),...(na?{na}:{}),d:false}});$('badlg').close();bkPut(m,`${qs.length}칸에 추가했어요.`)});
+ const m={...bkT().get()};qs.forEach(q=>{m[q]={t,...(s?{s}:{}),...(na?{na}:{}),d:false}});$('badlg').close();bkPut(m,`${qs.length}칸에 추가했어요.`)});
 $('bkdel').addEventListener('change',e=>{if(e.target.matches('[data-all]'))$('bkdel').querySelectorAll('[data-t]').forEach(x=>{x.checked=e.target.checked});drawSel()});
 $('bdgo').addEventListener('click',()=>{const ts=new Set(picked().map(x=>x.dataset.t)),old=bkT().get(),m=Object.fromEntries(Object.entries(old).filter(([,x])=>!ts.has(nmOf(x)))),n=Object.keys(old).length-Object.keys(m).length;if(!n)return;$('bddlg').close();bkPut(m,`${n}칸을 삭제했어요.`)});
 for(const i of ['badlg','bddlg'])$(i).addEventListener('click',e=>{if(e.target===$(i)||e.target.closest('[data-x]'))$(i).close()});
 for(const g of ['dgx','wgx'])$(g).addEventListener('click',e=>{const b=e.target.closest('[data-gx]');if(!b)return;ui.end+=+b.dataset.gx;saveUi();g==='dgx'?renderDay():renderWeek()});
+
+/* 할 일 불러오기: 할 일을 누르면 고른 시간에 켜지고 다시 누르면 꺼져요. 시간을 바꾸면 그 시간에 또 켤 수 있어요. 한 시간에는 하나만 켜져요 */
+let tiOld=null,tiAt=null;const tiIn=new Map(); // tiOld: 열 때의 칸, tiIn: 할 일 id → 이번에 넣은 칸 묶음들 [["0900","0930"],…]
+$('wgrid').addEventListener('focusin',e=>{const n=e.target.closest('.slot')?.querySelector('.nm');if(n)tiAt={wd,i:qi(n.dataset.k)}});
+const tiFits=()=>{const T=bkT(),o=tiOld,n=+$('tin').value,f=Array.from({length:endN()},(_,i)=>!T.cov(i)&&!nmOf(o[slotOf(i)]));return f.map((_,i)=>i+n<=f.length&&f.slice(i,i+n).every(Boolean))};
+const tiRun=()=>$('tia').value===''?[]:Array.from({length:+$('tin').value},(_,j)=>slotOf(+$('tia').value+j));
+function drawTi(from,exact){const f=tiFits(),n=+$('tin').value,ks=wsel&&wsel.size?[...wsel]:wdays(wd),part=i=>ks.some(k=>Array.from({length:n},(_,j)=>i+j).some(j=>shut(k,j,ks))),a0=f.findIndex((x,i)=>x&&i>=from&&!part(i)),a=exact&&f[from]?from:a0<0?f.findIndex((x,i)=>x&&i>=from):a0,v=a<0?f.indexOf(true):a;
+ const nw={};for(const [id,rs] of tiIn)for(const q of rs.flat())nw[qi(q)]=(todo.find(y=>y.id===id)||{}).t||'';
+ $('tia').innerHTML=f.map((x,i)=>x?`<option value="${i}">${hmd(START+i*30)}${i===v?'':nw[i]?' · '+esc(nw[i].length>12?nw[i].slice(0,12)+'…':nw[i]):part(i)?' · 수업 있는 날 빼고':''}</option>`:'').join('')||'<option value="">빈 칸 없음</option>';$('tia').value=v<0?'':v;const cur=tiRun().join();
+ const span=r=>`${qt(r[0])}–${hmd(START+(qi(r[r.length-1])+1)*30)}`,row=x=>{const rs=tiIn.get(x.id)||[],on=!!cur&&rs.some(r=>r.join()===cur);return `<div class="ti ${on?'on':''}" data-id="${esc(x.id)}"><button type="button" class="tib" ${v<0?'disabled':''} aria-pressed="${on}"><span>${esc(x.t)}${x.s?`<small>${esc(x.s)}</small>`:''}</span>${x.d?'<em>완료함</em>':''}<i>${on?'켜짐':'꺼짐'}</i></button>${rs.length?`<div class="tir">${rs.map(r=>`<button type="button" data-r="${r[0]}" aria-label="${span(r)} 빼기">${span(r)}<i aria-hidden="true">✕</i></button>`).join('')}</div>`:''}</div>`};
+ $('tilist').innerHTML=lists.map(l=>{const it=todo.filter(x=>x.g===l.id).sort((p,q)=>!!p.d-!!q.d);return it.length?`<h3>${esc(l.n)}</h3>${it.map(row).join('')}`:''}).join('')||'<p>할 일 목록이 비어 있어요. 할 일 탭에서 먼저 적어 주세요.</p>'}
+$('tiopen').addEventListener('click',()=>{if(mode==='wait')return;tiOld=bkT().get();tiIn.clear();drawTi(tiAt&&tiAt.wd===wd?tiAt.i:4,!!tiAt&&tiAt.wd===wd);$('tidlg').showModal();$('tilist').scrollTop=0});
+$('tin').addEventListener('change',()=>drawTi(+$('tia').value||0,true));
+$('tia').addEventListener('change',()=>drawTi(+$('tia').value,true));
+$('tilist').addEventListener('click',e=>{const b=e.target.closest('.tib,[data-r]'),id=b&&b.closest('.ti').dataset.id,x=b&&todo.find(y=>y.id===id);if(!x)return;const T=bkT(),m={...T.get()},top=$('tilist').scrollTop,del=b.dataset.r,r=tiRun(),on=!del&&b.getAttribute('aria-pressed')==='true';if(!del&&!r.length)return;
+ const cut=f=>{for(const [k,rs] of [...tiIn]){const n=rs.filter(y=>!f(k,y)||(y.forEach(q=>delete m[q]),false));if(n.length)tiIn.set(k,n);else tiIn.delete(k)}};
+ if(del)cut((k,y)=>k===id&&y[0]===del);else cut((k,y)=>y.some(q=>r.includes(q))); // 겹치는 시간에 켠 것은 꺼요
+ if(!del&&!on){for(const q of r)m[q]={t:x.t,s:x.s||'',na:!!x.na};tiIn.set(id,[...(tiIn.get(id)||[]),r].sort((p,q)=>p[0]<q[0]?-1:1))}
+ T.put(m);drawTi(+$('tia').value||0,true);$('tilist').scrollTop=top;[...$('tilist').children].find(y=>y.dataset.id===id)?.querySelector('.tib').focus({preventScroll:true})});
+$('tidlg').addEventListener('click',e=>{if(e.target===$('tidlg')||e.target.closest('[data-x],#tigo'))$('tidlg').close()});
+$('tidlg').addEventListener('close',()=>{if(!tiIn.size)return;const w=wd,old=tiOld,qs=[...tiIn.values()].flat(2),n=[...tiIn.values()].flat().length;
+ todo=todo.map(y=>tiIn.has(y.id)?{...y,p:`w${w}-${tiIn.get(y.id)[0][0]}`}:y);saveTodo();tiIn.clear();
+ snack(`할 일 ${n}개를 추가했어요. 적용을 눌러야 저장돼요.`,()=>{if($('weekv').hidden||wd!==w)return;const c={...bkT().get()};for(const q of qs)if(old[q])c[q]=old[q];else delete c[q];bkT().put(c)})});
 
 /* 화면 밝기 */
 const drawTh=()=>$('thdlg').querySelectorAll('[data-th]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===ui.theme));
@@ -782,7 +832,7 @@ $('mnow').addEventListener('click',()=>goMonth(MONTHS.indexOf(TODAY.slice(0,7))-
 /* 옆으로 밀기: 달력에서는 달이, 그 밖에서는 전체 일정 ↔ 요일 계획표 ↔ 할 일이 넘어가요 */
 function swipe(el,fn){let p=null;el.addEventListener('touchstart',e=>{const t=e.touches[0];p=e.touches.length===1?[t.clientX,t.clientY]:null},{passive:true});
  el.addEventListener('touchend',e=>{if(!p)return;const t=e.changedTouches[0],x=t.clientX-p[0],y=t.clientY-p[1];p=null;if(Math.abs(x)>50&&Math.abs(x)>2*Math.abs(y))fn(x<0?1:-1,e)},{passive:true})}
-swipe($('cal'),goMonth);
+swipe($('cal'),goMonth);swipe($('plgrid'),plMonth);
 swipe($('calv'),(n,e)=>{if(n>0&&!$('cal').contains(e.target))location.hash='w'+wd});
 swipe($('weekv'),n=>{location.hash=n<0?'calendar':'todo'});
 swipe($('todov'),n=>{if(n<0)location.hash='w'+wd});
