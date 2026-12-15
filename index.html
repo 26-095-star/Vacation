@@ -340,18 +340,32 @@ function goWeek(n){const i=cw+n;if(i<0||i>=WKS.length)return;cw=i;renderCal();co
 const goCal=n=>cv==='w'?goWeek(n):goMonth(n);
 function setCv(v){if(v===cv)return;cv=v;if(v==='w'){const t=wkOf(TODAY);cw=TODAY.startsWith(cm)&&DAYS.includes(TODAY)?t:wkOf(DAYS.find(k=>k.startsWith(cm)))}else cm=WKS[cw][3].slice(0,7);
  document.querySelectorAll('[data-cv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cv===v));renderCal();enter($('calv'))}
-/* 하루의 수업과 계획을 시간 순서로. 같은 이름이 이어진 칸은 한 줄로 합쳐요 */
-function dayItems(k){const sl=(days[did(k)]||{}).slots||{},r=[];
- for(const x of (S[k]||{}).e||[])if(SH[x.s])r.push({a:toMin(x.a),h:`<li class="kc" style="--k:${kv(x.s)}"><i></i><time>${x.a}–${x.b}</time><span>${SH[x.s]}${x.n?` <small>${x.n}회</small>`:''}</span></li>`});
- const qs=Object.keys(sl).filter(q=>(sl[q].t||'').trim()).sort((p,q)=>qi(p)-qi(q)),g=[];
- for(const q of qs){const l=g[g.length-1],o=sl[q];if(l&&qi(l[l.length-1])+1===qi(q)&&sl[l[0]].t.trim()===o.t.trim()&&(sl[l[0]].s||'')===(o.s||''))l.push(q);else g.push([q])}
- for(const run of g){const o=sl[run[0]],dn=run.every(q=>sl[q].d);
-  r.push({a:START+qi(run[0])*30,dn,h:`<li class="${dn?'done':''}"><button class="ck" data-k="${k}" data-q="${run.join(',')}" aria-label="${esc(o.t)} ${dn?'완료 취소':'완료'}"></button><time>${qt(run[0])}–${hmd(START+(qi(run[run.length-1])+1)*30)}</time><span>${esc(o.t)}${o.s?`<small>${esc(o.s)}</small>`:''}</span></li>`})}
- return r.sort((p,q)=>p.a-q.a)}
+/* 주 시간표: 7일을 세로 칸으로 나란히 놓아요. 시간은 위→아래이고 화면 높이에 맞춰 줄여요(fitWg) */
+const qm=q=>START+qi(q)*30;
+function runs(sl,get){const qs=Object.keys(sl).filter(q=>get(sl[q])).sort((p,q)=>qi(p)-qi(q)),g=[];
+ for(const q of qs){const l=g[g.length-1];if(l&&qi(l[l.length-1])+1===qi(q)&&get(sl[l[0]])===get(sl[q]))l.push(q);else g.push([q])}return g}
+/* 겹치는 칸은 옆으로 나눠요: l은 몇 번째 줄, n은 겹친 묶음의 줄 수 */
+function lanes(it){it=[...it].sort((p,q)=>p.a-q.a||q.b-p.b);let cl=[],ends=[],end=-1;const fl=()=>{for(const x of cl)x.n=ends.length;cl=[];ends=[]};
+ for(const x of it){if(cl.length&&x.a>=end)fl();let l=ends.findIndex(e=>e<=x.a);if(l<0){l=ends.length;ends.push(0)}ends[l]=x.b;x.l=l;cl.push(x);end=Math.max(end,x.b)}fl();return it}
+/* 수업은 칸 전체에 반투명으로 겹쳐 그리고, 계획은 수업과 겹치면 오른쪽 60%에 놓아요. 계획끼리 겹치면 나눠요 */
+function place(it){const cs=it.filter(x=>x.c==='cls'),ps=lanes(it.filter(x=>x.c!=='cls'));for(const x of cs){x.x=0;x.w=100}
+ for(const x of ps){const o=cs.some(c=>c.a<x.b&&x.a<c.b),s=o?40:0,w=(100-s)/x.n;x.x=s+x.l*w;x.w=w}return [...cs,...ps]}
+function wgHTML(cols){const all=cols.flatMap(c=>c.it);
+ const lo=Math.floor(Math.min(600,...all.map(x=>x.a))/60)*60,hi=Math.ceil(Math.max(1200,...all.map(x=>x.b))/60)*60,rows=(hi-lo)/30,hs=[];for(let m=lo;m<hi;m+=60)hs.push(m);
+ return `<div class="wg" style="--rows:${rows}"><div class="wgh"><i></i>${cols.map(c=>`<button type="button" class="${c.cl||''}" ${c.at}>${c.h}</button>`).join('')}</div>
+<div class="wgb"><div class="wgt" aria-hidden="true">${hs.map(m=>`<b style="top:calc(${(m-lo)/30}*var(--wr))">${Math.floor(m/60)%24}</b>`).join('')}</div>${cols.map(c=>`<div class="wgc ${c.cl||''}" ${c.at}>${place(c.it).map(x=>`<span class="wgi ${x.c}" style="--k:${x.k};top:calc(${(x.a-lo)/30}*var(--wr));height:calc(${(x.b-x.a)/30}*var(--wr) - 2px);left:calc(${x.x}% + 1px);width:calc(${x.w}% - 2px)" title="${esc(x.f||x.t)}">${esc(x.t)}</span>`).join('')}</div>`).join('')}</div></div>`}
+function fitWg(){const nv=document.querySelector('.snav'),r=nv&&nv.getBoundingClientRect(),bot=r&&r.top>innerHeight/2?innerHeight-r.top:0;
+ for(const g of document.querySelectorAll('.wg')){const b=g.querySelector('.wgb');if(!b.offsetParent)continue;
+  const av=innerHeight-bot-(b.getBoundingClientRect().top+scrollY)-14;const wr=Math.max(6,Math.min(26,av/+g.style.getPropertyValue('--rows')));g.style.setProperty('--wr',wr+'px');g.classList.toggle('sm',wr<10)}}
+addEventListener('resize',fitWg);
+const tm=x=>`${hmd(x.a)}–${hmd(x.b)}`;
+function wkItems(k){const sl=(days[did(k)]||{}).slots||{},r=[];
+ for(const x of (S[k]||{}).e||[])if(SH[x.s])r.push({a:toMin(x.a),b:toMin(x.b),t:SHRT[x.s]||SH[x.s],f:`${SH[x.s]} ${x.a}–${x.b}`,k:kv(x.s),c:'cls'});
+ for(const g of runs(sl,o=>(o.t||'').trim()&&o.t.trim()+'\n'+(o.s||''))){const o=sl[g[0]],x={a:qm(g[0]),b:qm(g[g.length-1])+30,t:o.t.trim(),k:'var(--acc)',c:'pl'+(g.every(q=>sl[q].d)?' done':'')};x.f=`${x.t} ${tm(x)}`;r.push(x)}
+ return r}
 function renderWk(){const ks=WKS[cw],f=k=>`${+k.slice(5,7)}/${+k.slice(8)}`;
  $('ctitle').innerHTML=`${f(ks[0])} – ${f(ks[6])}`;$('mprev').disabled=cw===0;$('mnext').disabled=cw===WKS.length-1;$('mnow').hidden=!DAYS.includes(TODAY)||ks.includes(TODAY);
- $('wkc').innerHTML=ks.map((k,i)=>{const d=parse(k),it=dayItems(k),pl=it.filter(x=>'dn' in x),v=S[k]||{};
-  return `<div class="wkd2 ${k===TODAY?'today':k<TODAY?'old':''}" style="--r:${i}"><button class="wkh" data-k="${k}"><b>${WD[d.getDay()]}</b> ${f(k)}${k===TODAY?' <em>오늘</em>':''}${pl.length?`<span>${pl.filter(x=>x.dn).length}/${pl.length} 완료</span>`:''}</button>${it.length?`<ul>${it.map(x=>x.h).join('')}</ul>`:'<p class="empty">일정 없음</p>'}</div>`}).join('')}
+ $('wkc').innerHTML=wgHTML(ks.map(k=>{const d=parse(k);return {h:`<b>${WD[d.getDay()]}</b><span>${d.getDate()}</span>`,at:`data-k="${k}" aria-label="${md(k)} 시간표 열기"`,cl:k===TODAY?'today':k<TODAY?'old':'',it:wkItems(k)}}));fitWg()}
 function renderCal(){$('calv').classList.toggle('wkm',cv==='w');$('cal').hidden=cv==='w';$('wkc').hidden=cv!=='w';$('plans').hidden=cv==='w';if(cv==='w'){renderWk();return}
  const mi=MONTHS.indexOf(cm);
  $('ctitle').innerHTML=`${+cm.slice(5)}월 <small>${cm.slice(0,4)}</small>`;$('mprev').disabled=mi===0;$('mnext').disabled=mi===MONTHS.length-1;$('mnow').hidden=!DAYS.includes(TODAY)||TODAY.startsWith(cm);
@@ -510,10 +524,10 @@ function wkChips(){return `<button data-w="all" ${wAll?'aria-current="true"':''}
 /* 요일 계획표 "전체": 일~토 계획을 한 화면에. 누르면 그 요일로 가요 */
 let wAll=false;const wHash=()=>wAll?'wall':'w'+wd;
 function renderWall(){$('wchips').innerHTML=wkChips();
- $('wall').innerHTML=[1,2,3,4,5,6,0].map((w,i)=>{const c=draft[w]||week[w]||{},qs=Object.keys(c).filter(q=>split2(c[q])[0].trim()).sort((p,q)=>qi(p)-qi(q)),g=[];
-  for(const q of qs){const l=g[g.length-1];if(l&&qi(l[l.length-1])+1===qi(q)&&c[l[0]]===c[q])l.push(q);else g.push([q])}
-  const un=draft[w]&&!same(draft[w],week[w]||{}),ss=wkSubs(w);
-  return `<button class="wad" data-w="${w}" style="--r:${i}"><span class="wah"><b>${WD[w]}요일</b>${un?'<em>적용 안 함</em>':''}${ss.length?`<i>${ss.map(x=>`<s style="--k:${kv(x)}">${SH[x]}</s>`).join('')}</i>`:''}</span>${g.length?`<ul>${g.map(r=>{const [t,s]=split2(c[r[0]]);return `<li><time>${qt(r[0])}–${hmd(START+(qi(r[r.length-1])+1)*30)}</time><span>${esc(t)}${s?`<small>${esc(s)}</small>`:''}</span></li>`}).join('')}</ul>`:'<p class="empty">계획 없음</p>'}</button>`}).join('')}
+ $('wall').innerHTML=wgHTML([1,2,3,4,5,6,0].map(w=>{const c=draft[w]||week[w]||{},un=draft[w]&&!same(draft[w],week[w]||{}),it=[];
+  for(const b of clsBoxes(wdays(w)))if(SH[b.x])it.push({a:START+b.a*30,b:START+b.b*30,t:SHRT[b.x]||SH[b.x],f:SH[b.x],k:kv(b.x),c:'cls'});
+  for(const g of runs(c,v=>split2(v)[0].trim()&&v)){const x={a:qm(g[0]),b:qm(g[g.length-1])+30,t:split2(c[g[0]])[0].trim(),k:'var(--acc)',c:'pl'};x.f=`${x.t} ${tm(x)}`;it.push(x)}
+  return {h:`<b>${WD[w]}</b>${un?'<em>적용 전</em>':''}`,at:`data-w="${w}" aria-label="${WD[w]}요일 계획표 열기"`,cl:w===new Date().getDay()?'today':'',it}}));fitWg()}
 function renderWeek(){
  for(const i of ['wbar','wmsg','wsc','wgrid','wgx'])$(i).hidden=wAll;$('wall').hidden=!wAll;if(wAll){renderWall();return}
  if(wfrom){const sl=(days[did(wfrom)]||{}).slots||{},o={...wcur()};let n=0;for(const [q,x] of Object.entries(sl))if((x.t||'').trim()&&!o[q]){o[q]=join2(x.t,x.s,x.na);n++}
@@ -897,11 +911,7 @@ const wt=setTimeout(goLocal,10000);
 $('mprev').addEventListener('click',()=>goCal(-1));$('mnext').addEventListener('click',()=>goCal(1));
 $('mnow').addEventListener('click',()=>cv==='w'?goWeek(wkOf(TODAY)-cw):goMonth(MONTHS.indexOf(TODAY.slice(0,7))-MONTHS.indexOf(cm)));
 document.querySelectorAll('[data-cv]').forEach(b=>b.addEventListener('click',()=>setCv(b.dataset.cv)));
-$('wkc').addEventListener('click',e=>{const c=e.target.closest('.ck');
- if(c){const k=c.dataset.k,id=did(k),qs=c.dataset.q.split(','),sl=(days[id]||{}).slots||{},on=!qs.every(q=>sl[q]&&sl[q].d);let ch=false;
-  for(const q of qs){const o=days[id].slots[q];if(!o||!!o.d===on)continue;if(!setDone(id,q,on)){days[id].slots={...days[id].slots,[q]:{...o,d:on}};ch=true}}
-  if(ch)saveDay(id);renderCal();if(on)$('wkc').querySelector(`.ck[data-k="${k}"][data-q="${c.dataset.q}"]`)?.classList.add('pop');return}
- const b=e.target.closest('.wkh');if(b)go(b.dataset.k)});
+$('wkc').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)go(b.dataset.k)});
 /* 옆으로 밀기: 달력에서는 달이, 그 밖에서는 전체 일정 ↔ 요일 계획표 ↔ 할 일이 넘어가요 */
 function swipe(el,fn){let p=null;el.addEventListener('touchstart',e=>{const t=e.touches[0];p=e.touches.length===1?[t.clientX,t.clientY]:null},{passive:true});
  el.addEventListener('touchend',e=>{if(!p)return;const t=e.changedTouches[0],x=t.clientX-p[0],y=t.clientY-p[1];p=null;if(Math.abs(x)>50&&Math.abs(x)>2*Math.abs(y))fn(x<0?1:-1,e)},{passive:true})}
