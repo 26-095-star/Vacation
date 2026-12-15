@@ -215,7 +215,7 @@ button{cursor:pointer}
 .slot:has(.nm:not(:placeholder-shown)){min-height:42px}
 .slot input.sb::placeholder{opacity:.75}
 .sb:focus{font-size:16px!important}
-:is(.tdl,.pday) small{display:block;white-space:pre-line;font-size:14px;font-weight:400;line-height:1.4;color:var(--mute);overflow-wrap:anywhere}
+:is(.tdl,.pday,.wkc,.wall) small{display:block;white-space:pre-line;font-size:14px;font-weight:400;line-height:1.4;color:var(--mute);overflow-wrap:anywhere}
 .slot input:focus{background:var(--fill);outline:none}
 .slot input::placeholder{color:var(--mute);opacity:0;transition:opacity .2s}
 .slot:hover input::placeholder,.slot input:focus::placeholder{opacity:.7}
@@ -525,3 +525,48 @@ ul.cls{list-style:none;padding:0;display:grid;gap:12px}
 #plgrid em{font-size:11px;letter-spacing:-.04em}#plgrid .pl{padding:0 7px}
 #plday{display:flex;align-items:center;gap:12px;margin:12px 0 4px}#plday b{font-size:20px;font-weight:800}
 #plback{display:flex;align-items:center;gap:4px;height:44px;padding:0 16px 0 10px;border:0;border-radius:99px;background:var(--fill);font-size:15px;font-weight:600}#plback svg{width:18px;height:18px}
+/* 요일 계획표에서 어떤 날짜에만 있는 계획 */
+.wdn{position:relative;display:block;width:calc(100% - 10px);margin:0 0 4px 10px;padding:4px 10px;min-height:30px;border:0;border-radius:9px;background:var(--fill);color:var(--mute);font-size:14px;line-height:1.4;text-align:left;overflow-wrap:anywhere}.wdn b{font-weight:700;color:var(--mc);font-variant-numeric:tabular-nums}
+.tib .tid{color:var(--mc);font-weight:600}
+@media (max-width:350px){.bktime{gap:5px}.bktime select{min-width:0;padding:0 4px 0 8px;font-size:15px}.bktime button{padding:0 10px;font-size:14px}}
+
+/* 2026-12-15 주 보기(전체 일정)와 요일 계획 전체 보기 */
+.cmode{width:max-content;margin-bottom:12px}
+.wkc,.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.wall{margin-top:16px}
+.wkd2,.wad{border-radius:20px;background:var(--card);box-shadow:var(--shadow);padding:14px 18px}
+.wkd2.today{box-shadow:inset 0 0 0 2px var(--acc),var(--shadow)}
+.wkd2.old{opacity:.62}
+.wkh{display:flex;align-items:baseline;gap:6px;width:100%;min-height:36px;border:0;background:none;padding:0 0 4px;text-align:left;font-size:17px;font-weight:600;color:var(--ink)}
+.wkh b,.wah b{font-weight:800}
+.wkh em,.wah em{font-style:normal;font-size:13px;font-weight:700;color:var(--acct)}
+.wkh span{margin-left:auto;font-size:13px;font-weight:500;color:var(--mute)}
+:is(.wkc,.wall) ul{list-style:none;padding:0;margin:0}
+:is(.wkc,.wall) li{display:flex;align-items:center;gap:12px;padding:7px 0;font-size:16px;text-align:left}
+:is(.wkc,.wall) li time{flex:none;min-width:86px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+:is(.wkc,.wall) li span{flex:1;min-width:0;overflow-wrap:anywhere}
+.wkc li.done span{text-decoration:line-through;color:var(--mute)}
+.wkc li.done small{text-decoration:none}
+.kc i{flex:none;display:grid;place-items:center;width:25px;height:25px}
+.kc i::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--k)}
+.kc span{font-weight:700;color:var(--k)}
+.kc small{display:inline!important;font-size:13px!important;font-weight:600!important}
+.wad{display:block;width:100%;border:0;text-align:left;color:var(--ink);font:inherit;transition:transform .15s}
+.wad:active{transform:scale(.98)}
+.wah{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-height:32px;margin-bottom:4px;font-size:17px}
+.wah i{font-style:normal;display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+.wah s{text-decoration:none;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--k) 15%,var(--card));color:var(--k);white-space:nowrap}
+.weekv #wchips{grid-template-columns:repeat(8,minmax(0,1fr))}
+#wchips [data-w=all] b{font-size:15px;white-space:nowrap}
+.calv.enter .wkd2,.weekv.enter .wad{animation:rise .45s calc(var(--r)*40ms) var(--out) backwards}
+.wkc.enter[data-dir="1"]{animation:fromR .35s var(--out)}
+.wkc.enter[data-dir="-1"]{animation:fromL .35s var(--out)}
+.enter[data-dir="-1"].calv .wkd2{animation:none}
+@media (max-width:760px){
+  .wkc,.wall{grid-template-columns:minmax(0,1fr);gap:10px}
+  .wkd2,.wad{padding:12px 16px;border-radius:18px}
+  .cmode{margin-bottom:8px}.cmode button{height:34px;padding:0 18px}
+  #wchips [data-w=all] b{font-size:14px;letter-spacing:-.04em}
+}
+.wkm .ch h2{font-size:26px;white-space:nowrap}
+@media (max-width:760px){.wkm .ch h2{font-size:clamp(19px,6vw,24px)}}
